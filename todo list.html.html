@@ -1,0 +1,840 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Desk To-do Clock - Fixed HTML</title>
+  <style>
+    :root {
+      --bg1: #10131a;
+      --bg2: #1b2030;
+      --card: rgba(255,255,255,0.08);
+      --card2: rgba(255,255,255,0.12);
+      --text: #f5f7fb;
+      --muted: #aeb7c7;
+      --line: rgba(255,255,255,0.16);
+      --danger: #ffb4b4;
+      --ok: #9fe6be;
+      --warn: #ffd68a;
+      --shadow: 0 22px 70px rgba(0,0,0,.35);
+    }
+
+    * { box-sizing: border-box; }
+
+    html, body {
+      height: 100%;
+      margin: 0;
+      font-family: "Segoe UI", system-ui, -apple-system, BlinkMacSystemFont, sans-serif;
+      color: var(--text);
+      background:
+        radial-gradient(circle at 15% 10%, rgba(115, 150, 255, .25), transparent 32%),
+        radial-gradient(circle at 80% 85%, rgba(255, 180, 210, .18), transparent 35%),
+        linear-gradient(135deg, var(--bg1), var(--bg2));
+      overflow: hidden;
+    }
+
+    body.dim {
+      --bg1: #050607;
+      --bg2: #090b0f;
+      --card: rgba(255,255,255,0.045);
+      --card2: rgba(255,255,255,0.075);
+      --text: #dce1ea;
+      --muted: #788292;
+      --line: rgba(255,255,255,0.09);
+    }
+
+    .app {
+      height: 100%;
+      display: grid;
+      grid-template-rows: auto 1fr auto;
+      padding: clamp(14px, 2.5vw, 36px);
+      gap: 16px;
+      user-select: none;
+    }
+
+    .topbar {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 12px;
+      color: var(--muted);
+      letter-spacing: .04em;
+    }
+
+    .brand {
+      display: flex;
+      align-items: center;
+      gap: 9px;
+      text-transform: uppercase;
+      font-size: clamp(13px, 1.5vw, 17px);
+      min-width: 0;
+      white-space: nowrap;
+      overflow: hidden;
+      text-overflow: ellipsis;
+    }
+
+    .dot {
+      width: 9px;
+      height: 9px;
+      border-radius: 99px;
+      background: var(--ok);
+      box-shadow: 0 0 16px rgba(159,230,190,.75);
+      flex: 0 0 auto;
+    }
+
+    .controls {
+      display: flex;
+      gap: 8px;
+      justify-content: flex-end;
+      flex-wrap: wrap;
+    }
+
+    button {
+      border: 1px solid var(--line);
+      background: var(--card);
+      color: var(--text);
+      border-radius: 999px;
+      width: 38px;
+      height: 38px;
+      display: inline-grid;
+      place-items: center;
+      font-size: 17px;
+      cursor: pointer;
+      transition: transform .15s ease, background .15s ease, border-color .15s ease;
+      -webkit-tap-highlight-color: transparent;
+    }
+
+    button:hover { background: var(--card2); }
+    button:active { transform: scale(.96); }
+    button.active { border-color: rgba(159,230,190,.7); background: rgba(159,230,190,.13); }
+
+    .main {
+      display: grid;
+      grid-template-columns: 1.05fr .95fr;
+      min-height: 0;
+      gap: clamp(14px, 2.6vw, 30px);
+    }
+
+    body.mini .main {
+      grid-template-columns: 1fr;
+    }
+
+    .clock-card, .todo-card, .settings-popover {
+      border: 1px solid var(--line);
+      background: linear-gradient(180deg, rgba(255,255,255,.11), rgba(255,255,255,.055));
+      border-radius: 30px;
+      box-shadow: var(--shadow);
+      backdrop-filter: blur(18px);
+      min-height: 0;
+    }
+
+    .clock-card {
+      display: flex;
+      flex-direction: column;
+      justify-content: center;
+      padding: clamp(24px, 5vw, 60px);
+      cursor: pointer;
+      position: relative;
+      overflow: hidden;
+      min-height: 220px;
+    }
+
+    .clock-card::after {
+      content: "";
+      position: absolute;
+      inset: auto -80px -100px auto;
+      width: 250px;
+      height: 250px;
+      background: rgba(255,255,255,.08);
+      border-radius: 50%;
+      filter: blur(8px);
+    }
+
+    .date {
+      color: var(--muted);
+      font-size: clamp(18px, 3vw, 34px);
+      margin-bottom: 12px;
+      position: relative;
+      z-index: 1;
+    }
+
+    .time {
+      font-size: clamp(68px, 13vw, 168px);
+      line-height: .9;
+      font-weight: 700;
+      letter-spacing: -.06em;
+      position: relative;
+      z-index: 1;
+    }
+
+    .seconds {
+      color: var(--muted);
+      font-size: clamp(24px, 4vw, 48px);
+      letter-spacing: normal;
+      margin-left: 7px;
+    }
+
+    .summary {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 10px;
+      margin-top: 26px;
+      color: var(--muted);
+      font-size: clamp(14px, 1.8vw, 21px);
+      position: relative;
+      z-index: 1;
+    }
+
+    .pill {
+      border: 1px solid var(--line);
+      background: rgba(255,255,255,.055);
+      padding: 9px 12px;
+      border-radius: 999px;
+      max-width: 100%;
+      overflow: hidden;
+      text-overflow: ellipsis;
+      white-space: nowrap;
+    }
+
+    .todo-card {
+      display: flex;
+      flex-direction: column;
+      padding: clamp(16px, 2.6vw, 28px);
+      min-height: 0;
+      opacity: 1;
+      transform: translateX(0);
+      transition: opacity .2s ease, transform .2s ease;
+    }
+
+    body.mini .todo-card,
+    body.mini .footer {
+      display: none;
+    }
+
+    body.mini .clock-card {
+      height: 100%;
+      min-height: 0;
+      padding: clamp(22px, 5vw, 46px);
+    }
+
+    body.mini .time { font-size: clamp(58px, 16vw, 128px); }
+    body.mini .date { font-size: clamp(16px, 2.8vw, 26px); }
+
+    .todo-head {
+      display: flex;
+      align-items: flex-start;
+      justify-content: space-between;
+      gap: 12px;
+      margin-bottom: 14px;
+    }
+
+    .todo-title {
+      font-size: clamp(25px, 3vw, 40px);
+      font-weight: 700;
+      letter-spacing: -.03em;
+    }
+
+    .hint {
+      color: var(--muted);
+      font-size: 13px;
+      margin-top: 4px;
+      line-height: 1.45;
+    }
+
+    .wide-btn {
+      width: auto;
+      min-width: 38px;
+      padding: 0 13px;
+      font-size: 13px;
+    }
+
+    .input-row {
+      display: grid;
+      grid-template-columns: 1fr 145px 42px;
+      gap: 9px;
+      margin-bottom: 14px;
+    }
+
+    input {
+      width: 100%;
+      border: 1px solid var(--line);
+      background: rgba(0,0,0,.20);
+      color: var(--text);
+      border-radius: 15px;
+      padding: 13px 14px;
+      font-size: 16px;
+      outline: none;
+    }
+
+    input::placeholder { color: var(--muted); }
+    input[type="date"] { color-scheme: dark; min-width: 0; }
+
+    .add-btn {
+      border-radius: 15px;
+      font-weight: 700;
+      width: 42px;
+      height: 44px;
+    }
+
+    .list {
+      overflow: auto;
+      min-height: 0;
+      padding-right: 2px;
+      scrollbar-width: thin;
+    }
+
+    .section { margin-bottom: 15px; }
+
+    .section-title {
+      display: flex;
+      align-items: center;
+      gap: 10px;
+      color: var(--muted);
+      font-size: 12px;
+      text-transform: uppercase;
+      letter-spacing: .08em;
+      margin: 10px 0;
+    }
+
+    .section-title::after {
+      content: "";
+      flex: 1;
+      height: 1px;
+      background: var(--line);
+    }
+
+    .items {
+      list-style: none;
+      margin: 0;
+      padding: 0;
+      display: flex;
+      flex-direction: column;
+      gap: 8px;
+    }
+
+    .item {
+      display: grid;
+      grid-template-columns: auto 1fr auto;
+      align-items: center;
+      gap: 10px;
+      border: 1px solid var(--line);
+      background: rgba(0,0,0,.16);
+      padding: 11px 10px;
+      border-radius: 16px;
+    }
+
+    .check {
+      width: 30px;
+      height: 30px;
+      flex-shrink: 0;
+      font-weight: 700;
+    }
+
+    .task-text {
+      font-size: 16px;
+      line-height: 1.35;
+      word-break: break-word;
+      user-select: text;
+    }
+
+    .meta {
+      color: var(--muted);
+      font-size: 12px;
+      margin-top: 4px;
+    }
+
+    .overdue .meta { color: var(--warn); }
+
+    .item.done .task-text {
+      color: var(--muted);
+      text-decoration: line-through;
+    }
+
+    .delete {
+      color: var(--danger);
+      border-radius: 12px;
+      width: 32px;
+      height: 32px;
+      font-size: 14px;
+    }
+
+    .empty {
+      color: var(--muted);
+      border: 1px dashed var(--line);
+      border-radius: 18px;
+      padding: 24px;
+      text-align: center;
+      line-height: 1.6;
+    }
+
+    .footer {
+      color: var(--muted);
+      font-size: 13px;
+      display: flex;
+      justify-content: space-between;
+      gap: 10px;
+      flex-wrap: wrap;
+    }
+
+    .settings-popover {
+      position: fixed;
+      right: clamp(14px, 2.5vw, 36px);
+      top: 64px;
+      width: min(330px, calc(100vw - 28px));
+      padding: 15px;
+      z-index: 5;
+      display: none;
+    }
+
+    body.settings-open .settings-popover { display: block; }
+
+    .settings-title {
+      font-weight: 700;
+      margin-bottom: 10px;
+    }
+
+    .setting-row {
+      display: flex;
+      align-items: center;
+      justify-content: space-between;
+      gap: 10px;
+      border-top: 1px solid var(--line);
+      padding: 12px 0;
+      color: var(--muted);
+      font-size: 13px;
+    }
+
+    .switch {
+      width: 46px;
+      height: 26px;
+      border-radius: 999px;
+      background: rgba(255,255,255,.12);
+      border: 1px solid var(--line);
+      padding: 2px;
+      cursor: pointer;
+      transition: background .15s ease;
+      flex: 0 0 auto;
+    }
+
+    .switch span {
+      display: block;
+      width: 20px;
+      height: 20px;
+      border-radius: 999px;
+      background: var(--text);
+      transition: transform .15s ease;
+    }
+
+    .switch.on {
+      background: rgba(159,230,190,.24);
+      border-color: rgba(159,230,190,.7);
+    }
+
+    .switch.on span { transform: translateX(20px); }
+
+    .html-note {
+      color: var(--muted);
+      font-size: 12px;
+      line-height: 1.45;
+      border-top: 1px solid var(--line);
+      padding-top: 12px;
+      margin-top: 2px;
+    }
+
+    @media (max-width: 900px) {
+      .main { grid-template-columns: 1fr; }
+      .time { font-size: clamp(64px, 18vw, 132px); }
+      .input-row { grid-template-columns: 1fr; }
+      .add-btn { width: 100%; }
+    }
+
+    @media (max-width: 440px) {
+      .brand span:last-child { display: none; }
+      .controls { gap: 6px; }
+      button { width: 35px; height: 35px; }
+    }
+  </style>
+</head>
+<body>
+  <div class="app" id="app">
+    <header class="topbar">
+      <div class="brand"><span class="dot"></span><span>Desk To-do Clock</span></div>
+      <div class="controls">
+        <button id="miniBtn" type="button" title="Mini mode" aria-label="Mini mode">◱</button>
+        <button id="dimBtn" type="button" title="Dim / bright" aria-label="Dim or bright">☾</button>
+        <button id="fullBtn" type="button" title="Fullscreen" aria-label="Fullscreen">⛶</button>
+        <button id="settingsBtn" type="button" title="Settings" aria-label="Settings">⚙</button>
+      </div>
+    </header>
+
+    <aside class="settings-popover" id="settingsPopover">
+      <div class="settings-title">Settings</div>
+      <div class="setting-row">
+        <span>Mini mode</span>
+        <div class="switch" id="miniSwitch" role="switch" aria-checked="false"><span></span></div>
+      </div>
+      <div class="setting-row">
+        <span>Dim mode</span>
+        <div class="switch" id="dimSwitch" role="switch" aria-checked="false"><span></span></div>
+      </div>
+      <div class="html-note">
+        HTML version limitation: browser pages cannot pin themselves above other windows or start with Windows automatically. Use browser fullscreen/F11 or create a Windows shortcut manually if needed.
+      </div>
+    </aside>
+
+    <main class="main">
+      <section class="clock-card" id="clockCard" title="Double-click to switch mini/full layout">
+        <div class="date" id="dateText">Loading date…</div>
+        <div class="time"><span id="timeText">00:00</span><span class="seconds" id="secondsText">00</span></div>
+        <div class="summary">
+          <span class="pill" id="todayCount">0 due now</span>
+          <span class="pill" id="upcomingCount">0 upcoming</span>
+          <span class="pill" id="nextTask">All clear</span>
+        </div>
+      </section>
+
+      <section class="todo-card" aria-label="To-do list">
+        <div class="todo-head">
+          <div>
+            <div class="todo-title">Today</div>
+            <div class="hint">Old completed tasks are archived. Unfinished past tasks stay visible.</div>
+          </div>
+          <button id="clearDoneBtn" class="wide-btn" type="button" title="Clear completed today">Clear</button>
+        </div>
+
+        <form class="input-row" id="taskForm">
+          <input id="taskInput" autocomplete="off" placeholder="Add a new task…" />
+          <input id="dateInput" type="date" title="Due date" />
+          <button class="add-btn" type="submit" title="Add task" aria-label="Add task">＋</button>
+        </form>
+
+        <div class="list" id="taskList"></div>
+      </section>
+    </main>
+
+    <footer class="footer">
+      <span>Default date is today. Future tasks appear under Upcoming.</span>
+      <span id="saveState">Saved locally</span>
+    </footer>
+  </div>
+
+  <script>
+    const STORAGE_KEY = "desk-todo-clock:html-icon-modeb:v1";
+
+    const body = document.body;
+    const timeText = document.getElementById("timeText");
+    const secondsText = document.getElementById("secondsText");
+    const dateText = document.getElementById("dateText");
+    const todayCount = document.getElementById("todayCount");
+    const upcomingCount = document.getElementById("upcomingCount");
+    const nextTask = document.getElementById("nextTask");
+    const taskList = document.getElementById("taskList");
+    const taskForm = document.getElementById("taskForm");
+    const taskInput = document.getElementById("taskInput");
+    const dateInput = document.getElementById("dateInput");
+    const miniBtn = document.getElementById("miniBtn");
+    const dimBtn = document.getElementById("dimBtn");
+    const fullBtn = document.getElementById("fullBtn");
+    const settingsBtn = document.getElementById("settingsBtn");
+    const clearDoneBtn = document.getElementById("clearDoneBtn");
+    const clockCard = document.getElementById("clockCard");
+    const saveStateText = document.getElementById("saveState");
+    const miniSwitch = document.getElementById("miniSwitch");
+    const dimSwitch = document.getElementById("dimSwitch");
+
+    let lastKnownDate = localDateString();
+    let tasks = [];
+    let settings = {
+      miniMode: false,
+      dimMode: false
+    };
+
+    function localDateString(date = new Date()) {
+      const year = date.getFullYear();
+      const month = String(date.getMonth() + 1).padStart(2, "0");
+      const day = String(date.getDate()).padStart(2, "0");
+      return `${year}-${month}-${day}`;
+    }
+
+    function friendlyDate(dateString) {
+      const [year, month, day] = dateString.split("-").map(Number);
+      const date = new Date(year, month - 1, day);
+      return date.toLocaleDateString([], { month: "short", day: "numeric", weekday: "short" });
+    }
+
+    function loadState() {
+      try {
+        const raw = localStorage.getItem(STORAGE_KEY);
+        if (!raw) return;
+        const state = JSON.parse(raw);
+        tasks = Array.isArray(state.tasks) ? state.tasks : [];
+        settings = { ...settings, ...(state.settings || {}) };
+      } catch (error) {
+        console.warn("Could not load saved state:", error);
+      }
+    }
+
+    function saveAppState() {
+      localStorage.setItem(STORAGE_KEY, JSON.stringify({ tasks, settings }));
+      saveStateLabel();
+    }
+
+    function saveStateLabel() {
+      saveStateText.textContent = "Saved " + new Date().toLocaleTimeString([], { hour: "2-digit", minute: "2-digit" });
+    }
+
+    function applySettingsToUI() {
+      body.classList.toggle("mini", settings.miniMode);
+      body.classList.toggle("dim", settings.dimMode);
+      miniBtn.classList.toggle("active", settings.miniMode);
+      dimBtn.classList.toggle("active", settings.dimMode);
+      setSwitch(miniSwitch, settings.miniMode);
+      setSwitch(dimSwitch, settings.dimMode);
+    }
+
+    function setSwitch(el, on) {
+      el.classList.toggle("on", Boolean(on));
+      el.setAttribute("aria-checked", String(Boolean(on)));
+    }
+
+    function updateClock() {
+      const now = new Date();
+      const today = localDateString(now);
+
+      timeText.textContent = now.toLocaleTimeString([], { hour: "2-digit", minute: "2-digit", hour12: false });
+      secondsText.textContent = now.toLocaleTimeString([], { second: "2-digit" });
+      dateText.textContent = now.toLocaleDateString([], {
+        weekday: "long",
+        year: "numeric",
+        month: "long",
+        day: "numeric"
+      });
+
+      if (dateInput.value === "" || dateInput.value === lastKnownDate) dateInput.value = today;
+
+      if (today !== lastKnownDate) {
+        lastKnownDate = today;
+        renderTasks();
+      }
+    }
+
+    function getGroups() {
+      const today = localDateString();
+
+      const activeDue = tasks
+        .filter(task => !task.done && task.dueDate <= today)
+        .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || b.createdAt.localeCompare(a.createdAt));
+
+      const completedToday = tasks
+        .filter(task => task.done && task.dueDate === today)
+        .sort((a, b) => (b.completedAt || "").localeCompare(a.completedAt || ""));
+
+      const upcoming = tasks
+        .filter(task => !task.done && task.dueDate > today)
+        .sort((a, b) => a.dueDate.localeCompare(b.dueDate) || b.createdAt.localeCompare(a.createdAt));
+
+      const archivedCount = tasks.filter(task => task.done && task.dueDate < today).length;
+
+      return { activeDue, completedToday, upcoming, archivedCount };
+    }
+
+    function renderTasks() {
+      taskList.innerHTML = "";
+      const { activeDue, completedToday, upcoming, archivedCount } = getGroups();
+
+      todayCount.textContent = `${activeDue.length} due now`;
+      upcomingCount.textContent = `${upcoming.length} upcoming`;
+      nextTask.textContent = activeDue[0]
+        ? `Next: ${activeDue[0].text}`
+        : upcoming[0]
+          ? `Next date: ${friendlyDate(upcoming[0].dueDate)}`
+          : "All clear";
+
+      if (activeDue.length + completedToday.length + upcoming.length === 0) {
+        const empty = document.createElement("div");
+        empty.className = "empty";
+        empty.textContent = archivedCount
+          ? `No active tasks. ${archivedCount} completed old task(s) are archived.`
+          : "No tasks yet. Add one with today's date or choose a future date.";
+        taskList.appendChild(empty);
+        return;
+      }
+
+      if (activeDue.length) renderSection("Due now", activeDue);
+      if (completedToday.length) renderSection("Completed today", completedToday);
+      if (upcoming.length) renderSection("Upcoming", upcoming);
+
+      if (archivedCount) {
+        const note = document.createElement("div");
+        note.className = "hint";
+        note.style.marginTop = "8px";
+        note.textContent = `${archivedCount} completed old task(s) are archived automatically.`;
+        taskList.appendChild(note);
+      }
+    }
+
+    function renderSection(title, sectionTasks) {
+      const section = document.createElement("section");
+      section.className = "section";
+
+      const heading = document.createElement("div");
+      heading.className = "section-title";
+      heading.textContent = title;
+
+      const ul = document.createElement("ul");
+      ul.className = "items";
+
+      sectionTasks.forEach(task => ul.appendChild(createTaskItem(task)));
+      section.append(heading, ul);
+      taskList.appendChild(section);
+    }
+
+    function createTaskItem(task) {
+      const today = localDateString();
+      const li = document.createElement("li");
+      li.className = "item" + (task.done ? " done" : "") + (!task.done && task.dueDate < today ? " overdue" : "");
+
+      const check = document.createElement("button");
+      check.className = "check";
+      check.type = "button";
+      check.textContent = task.done ? "✓" : "";
+      check.title = "Mark complete";
+      check.addEventListener("click", () => toggleTask(task.id));
+
+      const content = document.createElement("div");
+      const text = document.createElement("div");
+      text.className = "task-text";
+      text.textContent = task.text;
+      text.addEventListener("click", () => toggleTask(task.id));
+
+      const meta = document.createElement("div");
+      meta.className = "meta";
+      if (task.dueDate < today && !task.done) meta.textContent = `Overdue · ${friendlyDate(task.dueDate)}`;
+      else if (task.dueDate === today) meta.textContent = "Today";
+      else meta.textContent = friendlyDate(task.dueDate);
+
+      content.append(text, meta);
+
+      const del = document.createElement("button");
+      del.className = "delete";
+      del.type = "button";
+      del.textContent = "×";
+      del.title = "Delete";
+      del.addEventListener("click", () => deleteTask(task.id));
+
+      li.append(check, content, del);
+      return li;
+    }
+
+    function addTask(text, dueDate) {
+      const cleaned = text.trim();
+      if (!cleaned) return;
+
+      tasks.unshift({
+        id: crypto.randomUUID ? crypto.randomUUID() : String(Date.now() + Math.random()),
+        text: cleaned,
+        done: false,
+        dueDate: dueDate || localDateString(),
+        createdAt: new Date().toISOString(),
+        completedAt: null
+      });
+
+      saveAppState();
+      renderTasks();
+    }
+
+    function toggleTask(id) {
+      tasks = tasks.map(task => {
+        if (task.id !== id) return task;
+        const willBeDone = !task.done;
+        return {
+          ...task,
+          done: willBeDone,
+          completedAt: willBeDone ? new Date().toISOString() : null
+        };
+      });
+      saveAppState();
+      renderTasks();
+    }
+
+    function deleteTask(id) {
+      tasks = tasks.filter(task => task.id !== id);
+      saveAppState();
+      renderTasks();
+    }
+
+    function setMiniMode(value) {
+      settings.miniMode = Boolean(value);
+      applySettingsToUI();
+      saveAppState();
+    }
+
+    function setDimMode(value) {
+      settings.dimMode = Boolean(value);
+      applySettingsToUI();
+      saveAppState();
+    }
+
+    taskForm.addEventListener("submit", event => {
+      event.preventDefault();
+      addTask(taskInput.value, dateInput.value || localDateString());
+      taskInput.value = "";
+      dateInput.value = localDateString();
+      taskInput.focus();
+    });
+
+    miniBtn.addEventListener("click", () => setMiniMode(!settings.miniMode));
+    miniSwitch.addEventListener("click", () => setMiniMode(!settings.miniMode));
+    clockCard.addEventListener("dblclick", () => setMiniMode(!settings.miniMode));
+
+    dimBtn.addEventListener("click", () => setDimMode(!settings.dimMode));
+    dimSwitch.addEventListener("click", () => setDimMode(!settings.dimMode));
+
+    fullBtn.addEventListener("click", async () => {
+      try {
+        if (!document.fullscreenElement) {
+          await document.documentElement.requestFullscreen();
+        } else {
+          await document.exitFullscreen();
+        }
+      } catch (error) {
+        alert("Fullscreen was blocked by the browser. Try pressing F11.");
+      }
+    });
+
+    settingsBtn.addEventListener("click", () => body.classList.toggle("settings-open"));
+
+    clearDoneBtn.addEventListener("click", () => {
+      const today = localDateString();
+      tasks = tasks.filter(task => !(task.done && task.dueDate === today));
+      saveAppState();
+      renderTasks();
+    });
+
+    document.addEventListener("keydown", event => {
+      if (event.key === "Escape") body.classList.remove("settings-open");
+      if (event.key.toLowerCase() === "m" && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) {
+        setMiniMode(!settings.miniMode);
+      }
+      if (event.key.toLowerCase() === "d" && !["INPUT", "TEXTAREA"].includes(document.activeElement.tagName)) {
+        setDimMode(!settings.dimMode);
+      }
+    });
+
+    try {
+      dateInput.value = localDateString();
+      loadState();
+      applySettingsToUI();
+      updateClock();
+      renderTasks();
+      setInterval(updateClock, 1000);
+    } catch (error) {
+      console.error(error);
+      dateText.textContent = "Error loading app";
+      timeText.textContent = "Check";
+      secondsText.textContent = "JS";
+      alert("The page failed to load. Please send a screenshot of the browser console if this happens again.");
+    }
+  </script>
+</body>
+</html>
